@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Photo-to-Video | Create AR Experiences</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Color palette: tech-forward with scanning accent */
+            --primary: #0f172a;           /* deep navy */
+            --secondary: #1e293b;         /* slate */
+            --accent: #8b5cf6;            /* purple (scan laser feel) */
+            --accent-bright: #a78bfa;    /* lighter purple */
+            --success: #10b981;           /* emerald */
+            --warning: #f59e0b;           /* amber */
+            --error: #ef4444;             /* red */
+            --border: #334155;            /* slate border */
+            --text-primary: #f1f5f9;     /* near-white */
+            --text-secondary: #cbd5e1;   /* light slate */
+            
+            /* Spacing scale */
+            --sp-xs: 0.25rem;
+            --sp-sm: 0.5rem;
+            --sp-base: 1rem;
+            --sp-lg: 1.5rem;
+            --sp-xl: 2rem;
+            --sp-2xl: 3rem;
+
+            /* Typography */
+            --font-display: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ============= CONTAINERS ============= */
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: var(--sp-lg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ============= HEADER ============= */
+        .header {
+            text-align: center;
+            margin-bottom: var(--sp-2xl);
+        }
+
+        .logo {
+            display: inline-block;
+            font-size: 2.5rem;
+            margin-bottom: var(--sp-base);
+        }
+
+        .logo span {
+            display: inline-block;
+            animation: pulse-scan 2s infinite;
+        }
+
+        @keyframes pulse-scan {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: var(--sp-base);
+            background: linear-gradient(135deg, var(--accent-bright) 0%, #c4b5fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* ============= STEP INDICATOR ============= */
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--sp-2xl);
+            position: relative;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--border);
+            z-index: 0;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--sp-sm);
+            position: relative;
+            z-index: 1;
+            flex: 1;
+        }
+
+        .step-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--secondary);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .step.active .step-number {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--primary);
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+        }
+
+        .step.completed .step-number {
+            background: var(--success);
+            border-color: var(--success);
+            color: var(--primary);
+        }
+
+        .step-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .step.active .step-label {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* ============= CONTENT SECTIONS ============= */
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .section.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* ============= UPLOAD SECTION ============= */
+        .upload-area {
+            display: grid;
+            gap: var(--sp-xl);
+        }
+
+        .upload-field {
+            display: flex;
+            flex-direction: column;
+            gap: var(--sp-base);
+        }
+
+        .field-label {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: var(--sp-sm);
+        }
+
+        .field-hint {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: var(--sp-xl);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .input-wrapper:hover {
+            border-color: var(--accent);
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .input-wrapper.dragover {
+            border-color: var(--accent-bright);
+            background: rgba(139, 92, 246, 0.2);
+        }
+
+        .input-wrapper input {
+            display: none;
+        }
+
+        .input-icon {
+            font-size: 2rem;
+            margin-bottom: var(--sp-base);
+            display: block;
+        }
+
+        .input-text {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: var(--sp-sm);
+        }
+
+        .input-text strong {
+            color: var(--accent);
+        }
+
+        .file-preview {
+            margin-top: var(--sp-base);
+            padding: var(--sp-base);
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            display: none;
+        }
+
+        .file-preview.active {
+            display: block;
+        }
+
+        .file-preview-name {
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: var(--sp-sm);
+            word-break: break-word;
+        }
+
+        .file-preview-size {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .file-preview-thumbnail {
+            margin-top: var(--sp-base);
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+
+        /* ============= VALIDATION STATUS ============= */
+        .validation-msg {
+            display: none;
+            padding: var(--sp-base);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-top: var(--sp-base);
+        }
+
+        .validation-msg.warning {
+            display: flex;
+            gap: var(--sp-base);
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+        }
+
+        .validation-msg.error {
+            display: flex;
+            gap: var(--sp-base);
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        .validation-msg.success {
+            display: flex;
+            gap: var(--sp-base);
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .validation-msg::before {
+            content: '';
+            flex-shrink: 0;
+        }
+
+        /* ============= RESULT SECTION ============= */
+        .result-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: var(--sp-xl);
+            text-align: center;
+        }
+
+        .result-title {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: var(--sp-lg);
+            color: var(--accent-bright);
+        }
+
+        .qr-container {
+            background: white;
+            padding: var(--sp-lg);
+            border-radius: 8px;
+            display: inline-block;
+            margin-bottom: var(--sp-xl);
+        }
+
+        #qr-code {
+            max-width: 100%;
+        }
+
+        .share-link {
+            word-break: break-all;
+            padding: var(--sp-base);
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-family: 'Monaco', 'Menlo', monospace;
+            margin: var(--sp-lg) 0;
+            color: var(--accent-bright);
+            user-select: all;
+        }
+
+        /* ============= BUTTONS ============= */
+        button {
+            font-family: var(--font-body);
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            padding: var(--sp-base) var(--sp-xl);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--primary);
+            width: 100%;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-bright);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+            transform: translateY(-2px);
+        }
+
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--sp-sm);
+        }
+
+        .button-group {
+            display: flex;
+            gap: var(--sp-base);
+            margin-top: var(--sp-xl);
+        }
+
+        .button-group .btn-primary {
+            flex: 1;
+        }
+
+        .button-group .btn-secondary {
+            flex: 1;
+        }
+
+        /* ============= LOADER ============= */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .processing-state {
+            display: none;
+            text-align: center;
+            gap: var(--sp-lg);
+        }
+
+        .processing-state.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .processing-icon {
+            font-size: 3rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* ============= ALERTS ============= */
+        .alert {
+            padding: var(--sp-lg);
+            border-radius: 8px;
+            margin-bottom: var(--sp-lg);
+            display: none;
+        }
+
+        .alert.active {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            color: var(--error);
+        }
+
+        /* ============= RESPONSIVE ============= */
+        @media (max-width: 640px) {
+            .container {
+                padding: var(--sp-base);
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .steps {
+                margin-bottom: var(--sp-xl);
+            }
+
+            .step-label {
+                font-size: 0.7rem;
+            }
+        }
+
+        /* ============= FOCUS STATES ============= */
+        button:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* ============= ACCESSIBILITY ============= */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="logo"><span>📷</span><span>➜</span><span>🎥</span></div>
+            <h1>AR Photo-to-Video</h1>
+            <p class="subtitle">Transform your photos into interactive AR experiences</p>
+        </div>
+
+        <!-- STEP INDICATOR -->
+        <div class="steps">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">Upload</div>
+            </div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">Generate</div>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">Share</div>
+            </div>
+        </div>
+
+        <!-- CONTENT SECTIONS -->
+        <div class="content">
+            <!-- STEP 1: UPLOAD SECTION -->
+            <div class="section active" id="step-1">
+                <div class="upload-area">
+                    <!-- PHOTO UPLOAD -->
+                    <div class="upload-field">
+                        <label class="field-label">
+                            📸 Target Photo
+                            <span class="field-hint">(What AR will track)</span>
+                        </label>
+                        <div class="input-wrapper" id="photo-upload-area">
+                            <span class="input-icon">📷</span>
+                            <div class="input-text">Click to select or <strong>drag & drop</strong></div>
+                            <div class="input-text" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: var(--sp-sm);">JPG, PNG • Detail/contrast matters</div>
+                            <input type="file" id="photo-input" accept="image/*">
+                        </div>
+                        <div class="file-preview" id="photo-preview">
+                            <div class="file-preview-name" id="photo-name"></div>
+                            <div class="file-preview-size" id="photo-size"></div>
+                            <img class="file-preview-thumbnail" id="photo-thumb" alt="Preview">
+                        </div>
+                        <div class="validation-msg" id="photo-validation"></div>
+                    </div>
+
+                    <!-- VIDEO UPLOAD -->
+                    <div class="upload-field">
+                        <label class="field-label">
+                            🎥 Overlay Video
+                            <span class="field-hint">(Plays when photo is scanned)</span>
+                        </label>
+                        <div class="input-wrapper" id="video-upload-area">
+                            <span class="input-icon">🎬</span>
+                            <div class="input-text">Click to select or <strong>drag & drop</strong></div>
+                            <div class="input-text" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: var(--sp-sm);">MP4, WebM • Recommend &lt;60 sec</div>
+                            <input type="file" id="video-input" accept="video/*">
+                        </div>
+                        <div class="file-preview" id="video-preview">
+                            <div class="file-preview-name" id="video-name"></div>
+                            <div class="file-preview-size" id="video-size"></div>
+                        </div>
+                        <div class="validation-msg" id="video-validation"></div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="generate-btn" disabled style="margin-top: var(--sp-2xl);">
+                    Generate AR Experience
+                </button>
+            </div>
+
+            <!-- STEP 2: PROCESSING SECTION (hidden initially) -->
+            <div class="section" id="step-2">
+                <div class="processing-state active">
+                    <div class="processing-icon">⚙️</div>
+                    <h2 style="font-family: var(--font-display); margin-bottom: var(--sp-base);">Compiling your AR target...</h2>
+                    <div class="spinner"></div>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: var(--sp-lg);">
+                        Converting photo to MindAR target format
+                    </p>
+                </div>
+            </div>
+
+            <!-- STEP 3: RESULTS SECTION (hidden initially) -->
+            <div class="section" id="step-3">
+                <div class="result-card">
+                    <div class="result-title">✨ Ready to Scan!</div>
+                    
+                    <div style="margin-bottom: var(--sp-xl);">
+                        <p style="color: var(--text-secondary); margin-bottom: var(--sp-lg);">
+                            Share this QR code or link with others to scan your AR experience
+                        </p>
+                        <div class="qr-container">
+                            <div id="qr-code"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: var(--sp-lg);">
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: var(--sp-base);">Share this link:</p>
+                        <div class="share-link" id="share-link"></div>
+                    </div>
+
+                    <button class="btn-secondary" id="copy-link-btn" style="width: 100%; margin-bottom: var(--sp-base);">
+                        📋 Copy Link to Clipboard
+                    </button>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-secondary" id="reset-btn">Create Another</button>
+                    <button class="btn-primary" id="test-ar-btn">Test AR Experience</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIBRARIES -->
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- MindAR.js (for image compilation and AR tracking)
+         INTEGRATION NOTE: MindAR provides browser-based image compilation
+         via the @maxxiking/mind-ar-js package. This allows us to:
+         1. Load an image in the browser
+         2. Compile it to MindAR's .mind format (target file)
+         3. Generate a unique anchor for AR tracking
+         Without needing a backend server.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.0.6/dist/mindar-image.prod.js"></script>
+
+    <!-- A-Frame (for 3D/AR scene rendering)
+         INTEGRATION NOTE: A-Frame is an entity-component-system framework
+         built on Three.js. It integrates seamlessly with MindAR for
+         displaying 3D objects/videos when the image target is detected.
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/aframe@1.4.0/dist/aframe.min.js"></script>
+
+    <!-- MindAR + A-Frame Integration Component -->
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.0.6/dist/mindar-image-aframe.prod.js"></script>
+
+    <!-- Main App Script -->
+    <script src="app.js"></script>
+</body>
+</html>
